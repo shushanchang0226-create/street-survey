@@ -69,7 +69,7 @@ h1{font-size:34px;line-height:1.15;margin:0 0 12px}h2{font-size:22px;margin:0}p{
 <div id="live" hidden><p data-t="sendp"></p><a class="go" id="send" target="_blank" rel="noopener" data-t="send"></a><p id="long" hidden data-t="long"></p></div>
 <div id="trial"><p data-t="trial"></p></div>
 <textarea id="raw" readonly aria-label="data"></textarea><button id="copy" data-t="copy"></button> <button id="again" data-t="again"></button></main>
-<script src="config.js?v=5"></script><script src="guide.js?v=1"></script>
+<script src="config.js?v=6"></script><script src="guide.js?v=2"></script>
 <script>
 {
 const T={zh:{title:'街道 3D 模型清晰度評分',intro:'您會看到同一棟房子的多個 3D 模型，請評每個模型清不清楚。最後有 5 組左右比較。全部約 15 分鐘，中間可以休息。',
@@ -86,7 +86,7 @@ reset:'Reset view',zin:'Zoom in',zout:'Zoom out',s1:'1 Blurriest',s5:'5 Clearest
 done:'All done, thank you',gen:'Anything else you would like to say? (optional)',sendp:'Last step: this button opens the Survey123 form with your ratings already filled in. Please press Submit there.',send:'Go to Survey123 and submit',long:'Your comments are long. Please press Copy and paste them into "Comments" in Survey123.',trial:'This is a trial version and is not connected to Survey123 yet. Below is the data that would be sent, so it can be checked.',copy:'Copy',again:'Start again',copied:'Copied',
 pt:(i,n)=>`Comparison ${i} of ${n}`,pq:'Which side is clearer?',ph1:'Drag the white line left and right to compare two models of the same house. You can still turn and zoom the view.',pl:'Left is clearer',ps:'About the same',pr:'Right is clearer',L:'Left',R:'Right',line:'Comparison line',pmiss:'Please choose an answer.',loading:'Loading',num:(i,n)=>`Model ${i} of ${n}`,left:m=>`About ${m} min left`,miss:'Items in red still need a rating.',gt:'Please rate these parts of the house',gp:'The picture shows where each item is. It is grey on purpose. Use it for position only, not as an example of quality.',gr:'Every item is in the picture. If it is too blurry to recognise, give it 1.',gb:'Got it',gs:'Where items are',wh:'Where',all2:'Overall clarity: the whole view.',mk:'Circle',nt:'Comment',tip:'Drag to look around, scroll to zoom',mkt:x=>`Circle "${x}" in the view:`,clear:'Clear',blur:'Blurry',stop:'Stop circling',ph:'Which part is clear or blurry?',del:'Click to delete',err:'The image could not be loaded. Please refresh the page.',
 all:'Overall clarity'}};
-const IT=['all','roof','wall','win','door','edge','path','part'],$=i=>document.getElementById(i),C=window.SURVEY,KEY='street-clarity-2',D=Math.PI/180;
+const IT=['all','roof','eave','wall','win','door','path','part'],$=i=>document.getElementById(i),C=window.SURVEY,KEY='street-clarity-3',D=Math.PI/180;
 let want='';const hash=()=>{const m=/^(zz|ee|zh|en)?-?([1-5])?$/.exec(location.hash.slice(1))||[];want=m[2]||'';return m[1]=='zz'||m[1]=='zh'?'zh':'en'};let hl=hash();
 const fresh=()=>{const a=[...C.scenes];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
  // one hidden repeat, at least four models after the first showing
@@ -94,7 +94,7 @@ const fresh=()=>{const a=[...C.scenes];for(let i=a.length-1;i>0;i--){const j=Mat
  return{house:want||String(1+Math.random()*5|0),pid:Math.random().toString(36).slice(2,8).toUpperCase(),at:'start',i:0,ord:a,ans:{},pr:C.pairs.map((x,k)=>({k:k+1,c:Math.random()<.5?[...x]:[x[1],x[0]],w:null})).sort(()=>Math.random()-.5),j:0,bg:'',t0:0,gen:'',lang:null}};
 let S=fresh(),L='zh',t,mode=null,sho=null,kind='blur';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const G=()=>window.GUIDE[S.house],has=i=>!i||!!G()[IT[i]],nm=i=>i?G()[IT[i]][L][0]:t.all,COL={roof:'#ff6b6b',wall:'#ffb52e',win:'#4db5ff',door:'#d59bff',edge:'#4be38f',path:'#ff9fd6',part:'#ffee32'};
+const G=()=>window.GUIDE[S.house],has=i=>!i||!!G()[IT[i]],nm=i=>i?G()[IT[i]][L][0]:t.all,COL={roof:'#ff6b6b',wall:'#ffb52e',win:'#4db5ff',door:'#d59bff',eave:'#4be38f',path:'#ff9fd6',part:'#ffee32'};
 /* an item this house does not have stays 0 and is written as NA; raters never see it */
 const A=()=>S.ans[S.ord[S.i]]??={s:IT.map((k,i)=>has(i)?null:0),n:IT.map(()=>''),c:[]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -170,7 +170,7 @@ function data(){const f={pid:S.pid,ui_lang:L,house:'B'+S.house,background:S.bg,m
 function finish(){S.t1||=Date.now();save();const{f,N}=data(),all={...f,...N};$('gen').value=S.gen;$('raw').value=Object.entries(all).map(([k,v])=>k+' = '+v).join('\n');$('live').hidden=!C.survey123;$('trial').hidden=!!C.survey123;
  if(C.survey123){const N2=Object.entries(N).map(([k,v])=>k+': '+v).join('\n'),pick=q=>Object.entries(f).filter(([k])=>q.test(k)),row=(a,sep='=')=>a.map(([k,v])=>k.replace(/^[rc]_/,'')+sep+v).join('\n');
  /* readable rows and averages for the map layer. Averages leave out the hidden repeat and "not visible" (0). */
- const NM=['overall','roof','wall','windows','door','boundary','path','detail'],AV=['overall','roof','wall','windows','doors','fence','path','detail'],HS=C.sites[S.house],rows=S.ord.map(k=>[k,S.ans[k]]).filter(x=>x[1]),
+ const NM=['overall','roof','eaves','wall','windows','door','path','detail'],AV=['overall','roof','eaves','wall','windows','doors','path','detail'],HS=C.sites[S.house],rows=S.ord.map(k=>[k,S.ans[k]]).filter(x=>x[1]),
   main=rows.filter(([k])=>!k.endsWith('*')),av=i=>{const v=main.map(([,a])=>a.s[i]).filter(x=>x>0);return v.length?(v.reduce((p,q)=>p+q)/v.length).toFixed(2):''},
   all0=main.filter(([,a])=>a.s[0]>0),best=w=>{const v=w(...all0.map(([,a])=>a.s[0]));return all0.filter(([,a])=>a.s[0]==v).map(([k])=>k).sort().join('_')},
   rated=[...rows].sort((x,y)=>x[0].endsWith('*')-y[0].endsWith('*')||(x[0]<y[0]?-1:1)).map(([k,a])=>(k.endsWith('*')?'Repeat-'+k.slice(0,-1):k)+'('+a.s.map((v,i)=>NM[i]+(v>0?v:'NA')).join('_')+')').join('\n');
