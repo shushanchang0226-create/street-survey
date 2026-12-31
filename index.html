@@ -61,7 +61,7 @@ h1{font-size:34px;line-height:1.15;margin:0 0 12px}h2{font-size:22px;margin:0}p{
 <div id="live" hidden><p data-t="sendp"></p><a class="go" id="send" target="_blank" rel="noopener" data-t="send"></a><p id="long" hidden data-t="long"></p></div>
 <div id="trial"><p data-t="trial"></p></div>
 <textarea id="raw" readonly aria-label="data"></textarea><button id="copy" data-t="copy"></button> <button id="again" data-t="again"></button></main>
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script>
 {
 const T={zh:{title:'街道 3D 模型清晰度評分',intro:'您會看到同一棟房子的多個 3D 模型，請評每個模型清不清楚。最後有 5 組左右比較。全部約 10 到 15 分鐘，中間可以休息。',
@@ -113,7 +113,7 @@ let temp=null;
 function marks(){const o=ov.getContext('2d'),k=devicePixelRatio||1;o.setTransform(k,0,0,k,0,0);o.clearRect(0,0,ov.width,ov.height);if(pair())return;for(const m of[...A().c,...temp?[temp]:[]]){const p=pos(m.y,m.p);if(!p)continue;const col=m.k=='clear'?'#00e09e':'#ff6a3d',r=Math.max(8,rad(m.r));o.lineWidth=5;o.strokeStyle='#000a';o.beginPath();o.arc(p[0],p[1],r,0,7);o.stroke();o.lineWidth=3;o.strokeStyle=col;o.stroke();o.font='600 14px sans-serif';const s=t.it[m.i]+' · '+t[m.k],w=o.measureText(s).width;o.fillStyle='#000c';o.fillRect(p[0]-w/2-6,p[1]-r-25,w+12,20);o.fillStyle=col;o.fillText(s,p[0]-w/2,p[1]-r-10)}}
 function size(){const k=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*k;cv.height=cv.clientHeight*k;const q=devicePixelRatio||1;ov.width=ov.clientWidth*q;ov.height=ov.clientHeight*q;if(V.fov){lim();draw()}}
 const ro=new ResizeObserver(()=>{if(S.at=='rate'||pair())size()});ro.observe($('view'));
-const cache={};const get=c=>cache[c]??=fetch(`h${S.house}/${c.toLowerCase()}.jpg`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>Promise.all([[0,0,2048,1536],[2048,0,1280,960],[2048,960,1280,960],[2048,1920,1280,960]].map(q=>createImageBitmap(b,...q))));
+const cache={};const get=c=>cache[c]??=fetch(`h${S.house}/${c.toLowerCase()}.jpg?v=2`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>Promise.all([[0,0,2048,1536],[2048,0,1280,960],[2048,960,1280,960],[2048,1920,1280,960]].map(q=>createImageBitmap(b,...q))));
 async function scene(){const n=++seq,cs=pair()?S.pr[S.j].c:[S.ord[S.i].replace('*','')];pair()?pform():form();$('load').hidden=false;$('load').textContent=t.loading;try{const ims=await Promise.all(cs.map(get));if(n!=seq)return;ims.forEach((im,z)=>im.forEach((m,i)=>{g.activeTexture(g.TEXTURE0+i);g.deleteTexture(tex[z][i]);g.bindTexture(g.TEXTURE_2D,tex[z][i]=g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,m);for(const[a,b]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,a,b)}));home();if(pair())setcut(.5);$('load').hidden=true;const z=pair()?0:S.ord[S.i+1];if(z)get(z.replace('*','')).catch(()=>0)}catch{if(n==seq){for(const c of cs)delete cache[c];$('load').textContent=t.err}}}
 /* slider comparison */
 function setcut(x){cut=Math.max(.04,Math.min(.96,x));$('line').style.left=cut*100+'%';$('line').ariaValueNow=Math.round(cut*100);draw()}
