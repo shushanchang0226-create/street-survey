@@ -153,11 +153,13 @@ function finish(){S.t1||=Date.now();save();const{f,N}=data(),all={...f,...N};$('
  /* readable rows and averages for the map layer. Averages leave out the hidden repeat and "not visible" (0). */
  const NM=['overall','roof','windows','doors','fence','path','letterbox'],HS=C.sites[S.house],rows=S.ord.map(k=>[k,S.ans[k]]).filter(x=>x[1]),
   main=rows.filter(([k])=>!k.endsWith('*')),av=i=>{const v=main.map(([,a])=>a.s[i]).filter(x=>x>0);return v.length?(v.reduce((p,q)=>p+q)/v.length).toFixed(2):''},
-  all0=main.filter(([,a])=>a.s[0]>0),best=w=>{const v=w(...all0.map(([,a])=>a.s[0]));return all0.filter(([,a])=>a.s[0]==v).map(([k])=>k).sort().join(', ')},
-  rated=[...rows].sort((x,y)=>x[0].endsWith('*')-y[0].endsWith('*')||(x[0]<y[0]?-1:1)).map(([k,a])=>(k.endsWith('*')?'Repeat of '+k.slice(0,-1):k)+': '+a.s.map((v,i)=>NM[i]+' '+(v>0?v:'n/a')).join(', ')).join('\n');
- const o={response_number:f.pid,house:f.house+' '+HS.name,house_location:HS.at,background:f.background,...Object.fromEntries(NM.map((n,i)=>[n+'_average',av(i)])),clearest_models:best(Math.max),blurriest_models:best(Math.min),ratings:rated,comparisons:S.pr.slice().sort((a,b)=>a.k-b.k).map(q=>`p${q.k}=${f['p'+q.k]} left=${q.c[0]}`).join('\n'),circles:row(pick(/^c_/)),comments:N2,session_details:`lang=${L}; minutes=${f.minutes}; order=${f.show_order}`};
+  all0=main.filter(([,a])=>a.s[0]>0),best=w=>{const v=w(...all0.map(([,a])=>a.s[0]));return all0.filter(([,a])=>a.s[0]==v).map(([k])=>k).sort().join('_')},
+  rated=[...rows].sort((x,y)=>x[0].endsWith('*')-y[0].endsWith('*')||(x[0]<y[0]?-1:1)).map(([k,a])=>(k.endsWith('*')?'Repeat-'+k.slice(0,-1):k)+'('+a.s.map((v,i)=>NM[i]+(v>0?v:'NA')).join('_')+')').join('\n');
+ /* Only characters that need no escaping: the sign-in page escapes the whole link again and refuses long ones. */
+ const circ=row(pick(/^c_/)).replace(/=/g,'-').replace(/:/g,'-').replace(/,/g,'_').replace(/;/g,'~');
+ const o={response_number:f.pid,house:f.house+' '+HS.name,house_location:HS.at,background:f.background,...Object.fromEntries(NM.map((n,i)=>[n+'_average',av(i)])),clearest_models:best(Math.max),blurriest_models:best(Math.min),ratings:rated,comparisons:S.pr.slice().sort((a,b)=>a.k-b.k).map(q=>`p${q.k}=${f['p'+q.k]} left=${q.c[0]}`).join('\n'),circles:circ,comments:N2,session_details:`lang=${L}; minutes=${f.minutes}; order=${f.show_order.trim().replace(/[ ,]+/g,'_')}`};
  const u=o=>`https://survey123.arcgis.com/share/${C.survey123}?locale=${L=='zh'?'zh-tw':'en-us'}&`+Object.entries(o).filter(([,v])=>v).map(([k,v])=>`field:${k}=${encodeURIComponent(v)}`).join('&');
- let h=u(o);const big=h.length>7000;if(big){delete o.comments;h=u(o);$('raw').value=N2}$('long').hidden=!big;$('raw').hidden=$('copy').hidden=!big;$('send').href=h}}
+ let h=u(o);const len=()=>encodeURIComponent(h).length,big=len()>5500;if(big){delete o.comments;h=u(o);$('raw').value=N2;if(len()>5500){delete o.circles;h=u(o);$('raw').value=N2+'\ncircles:\n'+circ}}$('long').hidden=!big;$('raw').hidden=$('copy').hidden=!big;$('send').href=h}}
 $('gen').oninput=()=>{S.gen=$('gen').value;finish()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('raw').value);$('copy').textContent=t.copied}catch{$('raw').select()}};
 $('again').onclick=()=>{for(const k in cache)delete cache[k];S=fresh();S.lang=L;$('bg').value='';$('ok').checked=false;can();show('start')};
