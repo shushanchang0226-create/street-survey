@@ -19,7 +19,6 @@ h1{font-size:34px;line-height:1.15;margin:0 0 12px}h2{font-size:22px;margin:0}p{
 .ck{display:flex;gap:10px;align-items:flex-start;margin:0 0 20px}.ck input{width:22px;height:22px;flex:none;margin-top:2px}.note{color:var(--mut);font-size:14px}
 </style>
 <main class="page" id="start">
-<p id="test" data-t="test" style="background:#fff3cd;border:1px solid #e0b400;border-radius:6px;padding:8px 14px;font-weight:600"></p>
 <h1 data-t="title"></h1><p data-t="intro"></p>
 <ol class="how"><li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li></ol>
 <div class="ex"><figure><img src="ex-clear.jpg" alt=""><figcaption data-t="exc"></figcaption></figure><figure><img src="ex-blur.jpg" alt=""><figcaption data-t="exb"></figcaption></figure></div>
@@ -65,14 +64,14 @@ h1{font-size:34px;line-height:1.15;margin:0 0 12px}h2{font-size:22px;margin:0}p{
 <script src="config.js"></script>
 <script>
 {
-const T={zh:{test:'測試版，尚未開始收集資料。',title:'街道 3D 模型清晰度評分',intro:'您會看到同一棟房子的多個 3D 模型，請評每個模型清不清楚。最後有 5 組左右比較。全部約 10 到 15 分鐘，中間可以休息。',
+const T={zh:{title:'街道 3D 模型清晰度評分',intro:'您會看到同一棟房子的多個 3D 模型，請評每個模型清不清楚。最後有 5 組左右比較。全部約 10 到 15 分鐘，中間可以休息。',
 h1:'拖曳畫面可以轉動視角，滾輪或 + − 可以放大縮小。觀看位置是固定的，不能走動。',h2:'先評整體，再評屋頂、窗戶等細節。5 分最清楚，1 分最模糊。看不到就選「看不到」。',h3:'想指出某個部位時，按該項目的「圈選」，再到畫面上拖出一個圓。圈選和文字說明都是選填。',h4:'請用電腦觀看。只評清晰度，不用評房子漂不漂亮。黑色天空、馬路上的缺塊和車子殘影都不用扣分。',
 exc:'5 分的例子：邊緣和紋理都清楚',exb:'1 分的例子：看不出細節',bg:'您的背景',pick:'請選擇',b1:'老師或專業人員',b2:'測量、GIS、建築等相關科系學生',b3:'其他科系學生',b4:'其他',consent:'我自願參加。我知道可以隨時關閉網頁退出，問卷不會記錄我的姓名。',begin:'開始',
 reset:'回到原位',zin:'放大',zout:'縮小',s1:'1 最模糊',s5:'5 最清楚',back:'上一個',next:'下一個',fin:'完成',rest:'完成一半了',restp:'可以休息一下，眼睛看看遠處，再繼續。',cont:'繼續',
 done:'評分完成，謝謝您',gen:'還有其他想說的嗎？（選填）',sendp:'最後一步：按下面的按鈕，會打開 Survey123 表格，您的評分已經填好，請在那裡按「提交」。',send:'前往 Survey123 提交',long:'您的文字說明較長，請按「複製」，再貼到 Survey123 的「文字說明」欄。',trial:'這是試用版，還沒有連到 Survey123。以下是這次評分會送出的資料，方便檢查。',copy:'複製',again:'重新開始',copied:'已複製',
 pt:(i,n)=>`左右比較 ${i} / ${n}`,pq:'哪一邊比較清楚？',ph1:'左右拖曳中間的白線，比較同一棟房子的兩個模型。畫面一樣可以轉動和縮放。',pl:'左邊比較清楚',ps:'差不多',pr:'右邊比較清楚',L:'左',R:'右',line:'比較線',pmiss:'請選一個答案。',loading:'載入中',num:(i,n)=>`模型 ${i} / ${n}`,left:m=>`約剩 ${m} 分鐘`,miss:'標紅的項目還沒評分。',na:'看不到',mk:'圈選',nt:'說明',tip:'拖曳轉動，滾輪縮放',mkt:x=>`在畫面上圈出「${x}」：`,clear:'清楚',blur:'模糊',stop:'結束圈選',ph:'哪個部位清楚或模糊？',del:'點一下刪除',err:'圖片載入失敗，請重新整理網頁。',
 it:['整體清晰度','屋頂','窗戶和窗框','門','圍籬或圍牆','門前步道或車道','信箱']},
-en:{test:'Test version. Data collection has not started.',title:'How clear are these 3D street models?',intro:'You will see several 3D models of the same house. Please rate how clear each one is. At the end there are 5 side-by-side comparisons. It takes about 10 to 15 minutes, with a break halfway.',
+en:{title:'How clear are these 3D street models?',intro:'You will see several 3D models of the same house. Please rate how clear each one is. At the end there are 5 side-by-side comparisons. It takes about 10 to 15 minutes, with a break halfway.',
 h1:'Drag to look around. Use the mouse wheel or + − to zoom. Your viewing position is fixed, so you cannot walk around.',h2:'Rate the whole view first, then details such as the roof and windows. 5 is the clearest, 1 is the blurriest. If you cannot see an item, choose "Not visible".',h3:'To point at a part, press "Circle" on that item and drag a circle in the view. Circles and comments are optional.',h4:'Please use a computer. Rate clarity only, not how nice the house looks. Please ignore the black sky, gaps in the road and traces of cars.',
 exc:'Example of 5: edges and textures are clear',exb:'Example of 1: no detail can be seen',bg:'Your background',pick:'Please choose',b1:'Academic staff or professional',b2:'Student in surveying, GIS, architecture or similar',b3:'Student in another subject',b4:'Other',consent:'I am taking part voluntarily. I can stop at any time by closing this page. My name is not recorded.',begin:'Start',
 reset:'Reset view',zin:'Zoom in',zout:'Zoom out',s1:'1 Blurriest',s5:'5 Clearest',back:'Back',next:'Next',fin:'Finish',rest:'You are halfway',restp:'Rest your eyes for a moment, then carry on.',cont:'Continue',
