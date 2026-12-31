@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circled parts viewer</title><meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:light;--ink:#1a1c1e;--mut:#5b6167;--line:#d5d8db;--act:#0b5cad;--clear:#00a676;--blur:#e4572e}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.5 "Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 400px}
+button,select,textarea,input{font:inherit;color:inherit}button{cursor:pointer;min-height:40px;border:1px solid #a9afb5;background:#fff;border-radius:6px;padding:4px 12px}
+button:focus-visible,select:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:3px solid #f2a900;outline-offset:1px}
+.view{position:relative;background:#1b1b1b;overflow:hidden}.view canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#gl{cursor:grab}#ov{pointer-events:none}
+.cap{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);background:#000c;color:#fff;padding:6px 12px;border-radius:6px}
+.bar{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}.bar button{background:#000c;color:#fff;border-color:#888;min-width:44px}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:#fff;padding:24px;text-align:center}
+.side{overflow-y:auto;padding:16px 18px 32px}h1{font-size:22px;margin:0 0 8px}h2{font-size:16px;margin:18px 0 6px}p{margin:0 0 10px}.n{color:var(--mut);font-size:14px}
+textarea{width:100%;min-height:84px;border:1px solid #a9afb5;border-radius:6px;padding:8px;font:14px/1.4 Consolas,monospace}
+select{width:100%;min-height:42px;border:1px solid #a9afb5;border-radius:6px;background:#fff;padding:0 8px}input[type=file]{width:100%}
+.ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.ms button{padding:4px 6px;line-height:1.25}.ms [aria-pressed=true]{background:var(--act);border-color:var(--act);color:#fff}.ms small{display:block;font-size:13px}.ms button:not(.has){color:var(--mut)}
+.kinds{display:flex;gap:16px;margin:8px 0}.kinds label{display:flex;gap:6px;align-items:center}.c{color:#007a57;font-weight:600}.b{color:#b83a14;font-weight:600}
+ul{margin:0;padding-left:20px}li{margin-bottom:4px}.err{color:#b3261e}
+@media(max-width:860px){body{display:block}.view{height:52vh;position:sticky;top:0;z-index:2}.side{overflow:visible}}
+</style></head><body>
+<section class="view" id="view"><canvas id="gl" tabindex="0"></canvas><canvas id="ov"></canvas><div class="cap" id="cap" hidden></div>
+<div class="bar"><button id="zi">+</button><button id="zo">−</button><button id="rs"></button></div><div id="msg"></div></section>
+<section class="side"><h1 data-t="title"></h1><p data-t="intro"></p>
+<h2 data-t="a"></h2><p class="n" data-t="an"></p><input type="file" id="file" accept=".csv,.zip">
+<h2 data-t="b"></h2><p class="n" data-t="bn"></p><textarea id="txt" spellcheck="false"></textarea>
+<p class="err" id="err" role="alert"></p>
+<div id="out" hidden><h2 data-t="h"></h2><select id="house"></select><h2 data-t="w"></h2><select id="who"></select>
+<div class="kinds"><label><input type="checkbox" id="kc" checked><span class="c" data-t="clear"></span></label><label><input type="checkbox" id="kb" checked><span class="b" data-t="blur"></span></label></div>
+<h2 data-t="m"></h2><div class="ms" id="ms"></div><h2 data-t="d"></h2><ul id="det"></ul></div>
+<p class="n" style="margin-top:18px" data-t="priv"></p></section>
+<script src="config.js?v=4"></script>
+<script>
+{
+const T={zh:{title:'查看圈選位置',intro:'把填答者圈的地方畫回房子的畫面上。綠色是清楚，橘色是模糊。',a:'方法一：匯入全部資料',an:'在 Survey123 的 Data 頁按 Export，選 CSV，再把下載的檔案（.csv 或 .zip）放進來。',b:'方法二：貼上一個人的資料',bn:'複製那筆回覆的 Circles 內容，貼在這裡。',h:'房子',w:'填答者',all:n=>`全部（${n} 人）`,clear:'清楚',blur:'模糊',m:'模型',d:'這個模型圈了什麼',none:'這個模型沒有人圈選。',priv:'資料只在這個瀏覽器裡讀取，不會上傳。',rs:'回到原來畫面',start:'匯入或貼上資料後，畫面會出現在這裡。',bad:'找不到圈選資料。請確認匯出的是 CSV，或貼上的是 Circles 那一欄。',load:'載入中…',fail:'圖片無法載入，請再試一次。',it:{all:'整體',roof:'屋頂',win:'窗戶',door:'門',fence:'圍籬或圍牆',path:'步道或車道',box:'信箱'},pasted:'貼上的資料',hn:['綠屋頂','白色山牆','兩層樓','紅磚黃樹籬','白色有圍牆'],cm:'文字說明'},
+en:{title:'See the circled parts',intro:'Draws the circles from each respondent back on the house. Green is clear, orange is blurry.',a:'Option 1: load all responses',an:'In Survey123, open Data, press Export and choose CSV. Then add the downloaded file here (.csv or .zip).',b:'Option 2: paste one response',bn:'Copy the Circles text of that response and paste it here.',h:'House',w:'Respondent',all:n=>`Everyone (${n})`,clear:'Clear',blur:'Blurry',m:'Model',d:'What was circled in this model',none:'Nobody circled anything in this model.',priv:'The data is read in this browser only. Nothing is uploaded.',rs:'Reset view',start:'Load or paste data and the house will appear here.',bad:'No circles found. Please check that the export is a CSV, or that you pasted the Circles field.',load:'Loading…',fail:'The picture could not load. Please try again.',it:{all:'Overall',roof:'Roof',win:'Windows',door:'Door',fence:'Fence or wall',path:'Path or driveway',box:'Letterbox'},pasted:'Pasted data',hn:['Green roof','White gable','Two-storey','Brick, yellow hedge','White with wall'],cm:'Comments'}};
+const $=i=>document.getElementById(i),C=window.SURVEY,D=Math.PI/180,L=/^#(zz|zh)/.test(location.hash)?'zh':'en',t=T[L];
+document.documentElement.lang=L=='zh'?'zh-Hant':'en';document.title=t.title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);$('rs').textContent=t.rs;$('msg').textContent=t.start;
+let recs=[],model='',house='';
+/* reading the data: both ways of writing circles are understood */
+const IK='all|roof|win|door|fence|path|box',num='(-?\\d+(?:\\.\\d+)?)';
+function circles(s,repeat){const out=[],head=new RegExp(`\\b(rep|[a-z]\\d)[-=](?=(?:${IK})[-:](?:clear|blur))`,'gi'),at=[...s.matchAll(head)];at.forEach((m,i)=>{const part=s.slice(m.index+m[0].length,at[i+1]?.index),rep=m[1].toLowerCase()=='rep',code=rep?repeat:m[1].toUpperCase();
+ for(const q of part.matchAll(new RegExp(`(${IK})[-:](clear|blur)[-:]${num}[_,]${num}[_,]${num}`,'g')))out.push({code,rep,i:q[1],k:q[2],y:+q[3],p:+q[4],r:+q[5]})});return out}
+const repOf=s=>/Repeat(?:-| of )([A-Z]\d)/i.exec(s||'')?.[1].toUpperCase()||'?';
+function notes(s,repeat){return(s||'').split('\n').map(x=>/^\s*n_(rep|[a-z]\d):\s*(.+)/i.exec(x)).filter(Boolean).map(m=>({code:m[1].toLowerCase()=='rep'?repeat:m[1].toUpperCase(),x:m[2].replace(new RegExp(`(^|\\| )(${IK}):`,'g'),(a,b,c)=>b+t.it[c]+':')}))}
+function csv(s){const R=[];let r=[],c='',q=false;s=s.replace(/^\ufeff/,'');for(let i=0;i<s.length;i++){const x=s[i];if(q){if(x=='"'){if(s[i+1]=='"'){c+='"';i++}else q=false}else c+=x}else if(x=='"')q=true;else if(x==','){r.push(c);c=''}else if(x=='\n'){r.push(c);R.push(r);r=[];c=''}else if(x!='\r')c+=x}if(c||r.length){r.push(c);R.push(r)}
+ const h=(R.shift()||[]).map(x=>x.trim().toLowerCase().replace(/\W+/g,'_'));return R.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]||''])))}
+async function unzip(buf){const v=new DataView(buf),u=new Uint8Array(buf),out=[];let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!=0x06054b50)e--;if(e<0)throw 0;let p=v.getUint32(e+16,true);for(let n=v.getUint16(e+10,true);n--;){const me=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),o=v.getUint32(p+42,true),name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(!/\.csv$/i.test(name))continue;const d=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true),z=u.subarray(d,d+cs);out.push(me?await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():new TextDecoder().decode(z))}return out}
+function take(list){recs=list;const n=recs.some(r=>r.c.length);$('err').textContent=n?'':t.bad;$('out').hidden=!n;if(!n)return;const hs=[1,2,3,4,5];house=recs.find(r=>r.c.length&&r.h)?.h||'1';$('house').innerHTML=hs.map(h=>`<option value="${h}">B${h} ${t.hn[h-1]} (${recs.filter(r=>r.h==h).length})</option>`).join('');$('house').value=house;pick()}
+function pick(){const a=here();$('who').innerHTML=`<option value="">${t.all(a.length)}</option>`+a.map((r,i)=>`<option value="${i}"></option>`).join('');a.forEach((r,i)=>$('who').options[i+1].textContent=r.id);model=[...C.scenes].sort().find(m=>shown(m).length)||[...C.scenes].sort()[0];list();home()}
+const here=()=>recs.filter(r=>r.h==house),chosen=()=>{const a=here(),w=$('who').value;return w===''?a:[a[+w]]};
+const shown=m=>chosen().flatMap(r=>r.c.filter(c=>c.code==m&&$(c.k=='clear'?'kc':'kb').checked).map(c=>({...c,id:r.id})));
+function list(){$('ms').innerHTML=[...C.scenes].sort().map(m=>{const a=shown(m),x=a.filter(c=>c.k=='clear').length,y=a.length-x;return`<button data-m="${m}" class="${a.length?'has':''}" aria-pressed="${m==model}">${m}<small>${a.length?`${x} / ${y}`:'0'}</small></button>`}).join('');
+ const many=chosen().length>1,ul=$('det');ul.textContent='';const add=(s,k)=>{const li=document.createElement('li');if(k){const b=document.createElement('span');b.className=k=='clear'?'c':'b';b.textContent=t[k]+' ';li.append(b)}li.append(s);ul.append(li)};shown(model).forEach(c=>add(t.it[c.i]+(many?` · ${c.id}`:'')+(c.rep?' · repeat':''),c.k));chosen().forEach(r=>r.n.filter(n=>n.code==model).forEach(n=>add(`${t.cm}: ${n.x}`+(many?` · ${r.id}`:''))));if(!ul.children.length)add(t.none);
+ $('cap').hidden=false;$('cap').textContent=`B${house} ${t.hn[house-1]} · ${model}`;scene()}
+$('ms').onclick=e=>{const b=e.target.closest('button');if(b){model=b.dataset.m;list()}};$('house').onchange=()=>{house=$('house').value;pick()};$('who').onchange=$('kc').onchange=$('kb').onchange=()=>list();
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{const x=/\.zip$/i.test(f.name)?await unzip(await f.arrayBuffer()):[await f.text()],rows=x.map(csv).find(r=>r[0]&&'circles'in r[0])||[];take(rows.map((r,i)=>{const p=repOf(r.ratings);return{id:r.response_number||String(i+1),h:/B?([1-5])/.exec(r.house)?.[1],c:circles(r.circles,p),n:notes(r.comments,p)}}).filter(r=>r.h))}catch{take([])}};
+$('txt').oninput=()=>{const s=$('txt').value;if(!s.trim()){$('err').textContent='';return}const p=repOf(s);take([{id:t.pasted,h:/\bB([1-5])\s+(?:Green|White|Two|Brick)/.exec(s)?.[1]||(house||'1'),c:circles(s,p),n:notes(s,p)}])};
+/* a pasted response can be moved to another house, since the circles alone do not say which house it is */
+$('house').addEventListener('change',()=>{if(recs.length==1&&recs[0].id==t.pasted){recs[0].h=house;pick()}});
+/* viewer */
+const cv=$('gl'),ov=$('ov'),g=cv.getContext('webgl',{preserveDrawingBuffer:true}),V={yaw:0,pitch:0,fov:0};let P,tex=[],seq=0,ready=false;
+if(g){const sh=(k,s)=>{const o=g.createShader(k);g.shaderSource(o,s);g.compileShader(o);return o};P=g.createProgram();
+ g.attachShader(P,sh(g.VERTEX_SHADER,'attribute vec2 p;varying vec2 q;void main(){q=p;gl_Position=vec4(p,0,1);}'));
+ g.attachShader(P,sh(g.FRAGMENT_SHADER,`precision highp float;varying vec2 q;uniform vec2 k;uniform float yaw,pit;uniform sampler2D a,b,c,d;
+ void main(){vec3 r=vec3(q.x*k.x,-q.y*k.y,1.);float C=cos(pit),S=sin(pit);r=vec3(r.x,r.y*C+r.z*S,r.z*C-r.y*S);
+ float az=mod(atan(r.x,r.z)+yaw+0.785398163,6.283185307)-0.785398163;float h=length(r.xz);float n=floor((az+0.785398163)/1.570796327);float l=az-n*1.570796327;
+ vec2 u=vec2(.5+.5*tan(l),.5+(r.y/h/cos(l))/1.5);if(u.y<0.||u.y>1.){gl_FragColor=vec4(0,0,0,1);return;}u.x=clamp(u.x,.0005,.9995);
+ gl_FragColor=n<.5?texture2D(a,u):n<1.5?texture2D(b,u):n<2.5?texture2D(c,u):texture2D(d,u);}`));
+ g.linkProgram(P);g.useProgram(P);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const p=g.getAttribLocation(P,'p');g.enableVertexAttribArray(p);g.vertexAttribPointer(p,2,g.FLOAT,false,0,0);
+ 'abcd'.split('').forEach((n,i)=>g.uniform1i(g.getUniformLocation(P,n),i))}
+
+const kx=()=>Math.tan(V.fov*D/2),ky=()=>kx()*cv.clientHeight/cv.clientWidth;
+function home(){Object.assign(V,C.houses[house]);lim();draw()}
+function lim(){V.fov=Math.min(100,Math.max(8,V.fov));const v=Math.atan(ky())/D,m=Math.max(0,30-v);V.pitch=Math.max(-m,Math.min(m,V.pitch));V.yaw=((V.yaw+180)%360+360)%360-180}
+function draw(){if(!g||!ready)return;g.viewport(0,0,cv.width,cv.height);const u=n=>g.getUniformLocation(P,n);g.uniform2f(u('k'),kx(),ky());g.uniform1f(u('yaw'),V.yaw*D);g.uniform1f(u('pit'),V.pitch*D);tex.forEach((x,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,x)});g.drawArrays(g.TRIANGLES,0,3);marks()}
+function ang(x,y){const w=cv.clientWidth,h=cv.clientHeight,a=(2*x/w-1)*kx(),b=(2*y/h-1)*ky(),c=Math.cos(V.pitch*D),s=Math.sin(V.pitch*D),Y=b*c+s,Z=c-b*s;return[V.yaw+Math.atan2(a,Z)/D,Math.atan2(Y,Math.hypot(a,Z))/D]}
+function pos(yaw,pit){const a=(yaw-V.yaw)*D,p=pit*D,x=Math.sin(a)*Math.cos(p),y=Math.sin(p),z=Math.cos(a)*Math.cos(p),c=Math.cos(V.pitch*D),s=Math.sin(V.pitch*D),Y=y*c-z*s,Z=y*s+z*c;if(Z<.05)return null;return[(x/Z/kx()+1)/2*cv.clientWidth,(Y/Z/ky()+1)/2*cv.clientHeight]}
+const rad=r=>Math.tan(r*D)/kx()*cv.clientWidth/2;
+
+function marks(){const o=ov.getContext('2d'),k=devicePixelRatio||1,many=chosen().length>1;o.setTransform(k,0,0,k,0,0);o.clearRect(0,0,ov.width,ov.height);const used=[];for(const m of shown(model)){const p=pos(m.y,m.p);if(!p)continue;const col=m.k=='clear'?'#00e09e':'#ff6a3d',r=Math.max(8,rad(m.r));o.lineWidth=5;o.strokeStyle='#000a';o.beginPath();o.arc(p[0],p[1],r,0,7);o.stroke();o.lineWidth=3;o.strokeStyle=col;o.stroke();o.font='600 14px sans-serif';const s=t.it[m.i]+' · '+t[m.k]+(many?' · '+m.id:''),w=o.measureText(s).width;let y=p[1]-r-25;while(used.some(b=>Math.abs(b[0]-p[0])<(b[2]+w)/2+12&&Math.abs(b[1]-y)<21))y-=21;used.push([p[0],y,w]);o.fillStyle='#000c';o.fillRect(p[0]-w/2-6,y,w+12,20);o.fillStyle=col;o.fillText(s,p[0]-w/2,y+15)}}
+function size(){const k=Math.min(2,devicePixelRatio||1);cv.width=cv.clientWidth*k;cv.height=cv.clientHeight*k;const q=devicePixelRatio||1;ov.width=ov.clientWidth*q;ov.height=ov.clientHeight*q;if(V.fov){lim();draw()}}
+new ResizeObserver(size).observe($('view'));
+async function scene(){const n=++seq,m=model,h=house;ready=false;ov.getContext('2d').clearRect(0,0,ov.width,ov.height);$('msg').hidden=false;$('msg').textContent=t.load;try{const r=await fetch(`h${h}/${m.toLowerCase()}.jpg?v=2`);if(!r.ok)throw 0;const b=await r.blob(),im=await Promise.all([[0,0,2048,1536],[2048,0,1280,960],[2048,960,1280,960],[2048,1920,1280,960]].map(q=>createImageBitmap(b,...q)));if(n!=seq)return;im.forEach((x,i)=>{g.activeTexture(g.TEXTURE0+i);g.deleteTexture(tex[i]||null);g.bindTexture(g.TEXTURE_2D,tex[i]=g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,x);for(const[a,c]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,a,c)});ready=true;$('msg').hidden=true;if(!V.fov)home();draw()}catch{if(n==seq)$('msg').textContent=t.fail}}
+const pts=new Map();let last=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);last=0});
+cv.addEventListener('pointermove',e=>{const o=pts.get(e.pointerId);if(!o)return;const x=e.offsetX,y=e.offsetY;pts.set(e.pointerId,[x,y]);if(pts.size==2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(last)V.fov*=last/d;last=d}else{const f=2*kx()/cv.clientWidth/D;V.yaw-=(x-o[0])*f;V.pitch-=(y-o[1])*f}lim();draw()});
+for(const k of['pointerup','pointercancel'])cv.addEventListener(k,e=>{pts.delete(e.pointerId);last=0});
+const zoom=f=>{if(!V.fov)return;V.fov*=f;lim();draw()};cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.002))},{passive:false});
+$('zi').onclick=()=>zoom(.75);$('zo').onclick=()=>zoom(1/.75);$('rs').onclick=()=>{if(house&&V.fov)home()};
+addEventListener('hashchange',()=>location.reload());
+}
+</script></body></html>
